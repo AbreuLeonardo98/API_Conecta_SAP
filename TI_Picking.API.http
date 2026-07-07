@@ -1,0 +1,6 @@
+@TI_Picking.API_HostAddress = http://localhost:5241
+
+GET {{TI_Picking.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
