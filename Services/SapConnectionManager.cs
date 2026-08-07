@@ -1,6 +1,5 @@
 using SAPbobsCOM;
 using System.Collections.Concurrent;
-using Microsoft.Extensions.Configuration;
 
 namespace TI_Picking.API.Services
 {
@@ -8,9 +7,9 @@ namespace TI_Picking.API.Services
     {
         private readonly ConcurrentDictionary<string, Company> _companies = new();
         private readonly object _connectLock = new object();
-        private readonly IConfiguration _configuration;
+        private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
 
-        public SapConnectionManager(IConfiguration configuration)
+        public SapConnectionManager(Microsoft.Extensions.Configuration.IConfiguration configuration)
         {
             _configuration = configuration;
         }
@@ -30,11 +29,11 @@ namespace TI_Picking.API.Services
 
                 company = new Company();
                 company.DbServerType = BoDataServerTypes.dst_HANADB;
-                company.Server = _configuration["SapSettings:Server"] ?? "YOUR_SAP_SERVER_IP_OR_HOST:PORT";
+                company.Server = _configuration["SapSettings:Server"] ?? "YOUR_SERVER:30013";
                 company.UseTrusted = false;
-                company.DbUserName = _configuration["SapSettings:DbUserName"] ?? "YOUR_DB_USER";
-                company.DbPassword = _configuration["SapSettings:DbPassword"] ?? "YOUR_DB_PASSWORD";
-                company.CompanyDB = _configuration["SapSettings:CompanyDB"] ?? "YOUR_COMPANY_DB_NAME";
+                company.DbUserName = _configuration["SapSettings:DbUserName"] ?? "SYSTEM";
+                company.DbPassword = _configuration["SapSettings:DbPassword"] ?? "YOUR_PASSWORD";
+                company.CompanyDB = _configuration["SapSettings:CompanyDB"] ?? "YOUR_COMPANY_DB";
                 company.UserName = userSap;
                 company.Password = senhaSap;
 

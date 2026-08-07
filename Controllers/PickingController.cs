@@ -84,7 +84,7 @@ namespace TI_Picking.API.Controllers
                 string localDeposito = "o.\"U_PickRoda\"";
                 string orderDeposito = "o.\"U_PickRoda\"";
                 
-                if (request.Deposito == "03" || request.Deposito == "10" || request.Deposito == "06" || request.Deposito == "12")
+                if (request.Deposito == "03" || request.Deposito == "10" || request.Deposito == "06" || request.Deposito == "12" || request.Deposito == "15")
                 {
                     localDeposito = "o.\"U_BLOCO_PIC\" || ' / ' || o.\"U_SEQUENCIA_PIC\"";
                     orderDeposito = "o.\"U_BLOCO_PIC\",o.\"U_SEQUENCIA_PIC\"";
@@ -236,7 +236,23 @@ namespace TI_Picking.API.Controllers
                 return BadRequest(new { Success = false, Message = ex.Message });
             }
         }
+
+        [HttpGet("dados-encerramento")]
+        public IActionResult ObterDadosEncerramento([FromQuery] string usuarioWindows, [FromQuery] int absEntry, [FromQuery] int docEntry = 0)
+        {
+            try
+            {
+                var (userSap, senhaSap) = _sapService.Login(usuarioWindows);
+                var response = _sapService.ObterDadosEncerramento(userSap, senhaSap, absEntry, docEntry);
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new DadosEncerramentoResponse { Sucesso = false, Mensagem = ex.Message });
+            }
+        }
     }
+
 
     public class AbandonarPedidoRequest
     {

@@ -9,13 +9,11 @@ namespace TI_Picking.API.Services
     {
         private readonly SapConnectionManager _connectionManager;
         private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
-        private readonly string _schema;
 
         public SapService(SapConnectionManager connectionManager, Microsoft.Extensions.Configuration.IConfiguration configuration)
         {
             _connectionManager = connectionManager;
             _configuration = configuration;
-            _schema = _configuration["SapSettings:CompanyDB"] ?? "YOUR_COMPANY_DB_NAME";
         }
 
         public (string userSap, string senhaSap) Login(string usuarioWindows)
@@ -23,9 +21,9 @@ namespace TI_Picking.API.Services
             ADODB.Connection cn = new ADODB.Connection();
             try
             {
-                string cnStr = _configuration.GetConnectionString("HanaDbConnection") ?? "DSN=YOUR_DSN_NAME;UID=YOUR_DB_USER;PWD=YOUR_DB_PASSWORD;";
+                string cnStr = _configuration.GetConnectionString("HanaDbConnection") ?? "DSN=YOUR_DSN;UID=YOUR_USER;PWD=YOUR_PASSWORD;";
                 cn.Open(cnStr);
-                string tSQL = $@" Select ""U_usersap"",""U_senhasap"" from {_schema}.""@TBUSUARIOS"" t where t.""U_userwindows"" = '{usuarioWindows}' ";
+                string tSQL = $@" Select ""U_usersap"",""U_senhasap"" from ""@TBUSUARIOS"" t where t.""U_userwindows"" = '{usuarioWindows}' ";
                 
                 cn.CommandTimeout = 360;
                 ADODB.Recordset rs = cn.Execute(tSQL, out object result);
@@ -82,17 +80,17 @@ namespace TI_Picking.API.Services
                     {
                         QryF2.DoQuery("SELECT top 1 \"DocEntry\" FROM V_PROXPEDSEP v " +
                             " WHERE \"U_SEPARA\" = '" + usuario + "' and \"WhsCode\" = '" + Deposito + "' " +
-                            $" and (0 = (select COUNT(*) from {_schema}.RDR1 where RDR1.\"WhsCode\" = '08' and \"LineStatus\" = 'O' and RDR1.\"DocEntry\" = v.\"DocEntry\")  " +
+                            " and (0 = (select COUNT(*) from RDR1 where RDR1.\"WhsCode\" = '08' and \"LineStatus\" = 'O' and RDR1.\"DocEntry\" = v.\"DocEntry\")  " +
                             " or (0 <> (SELECT coalesce(max(\"TaMesa\"),0) Mesa FROM VT_SQL_MANAGER_KST024 where \"MPDoct\" = v.\"DocEntry\") " +
                             " and v.\"DocEntry\" not in (select distinct \"MPDoct\" from VT2_SQL_MANAGER_KST022)))" +
-                            $" and v.\"DocEntry\" in (select r1.\"DocEntry\" from {_schema}.RDR1 r1 where r1.\"PickStatus\" = 'N' and \"WhsCode\" = '" + Deposito + "' )" +
+                            " and v.\"DocEntry\" in (select r1.\"DocEntry\" from RDR1 r1 where r1.\"PickStatus\" = 'N' and \"WhsCode\" = '" + Deposito + "' )" +
                             " order by \"U_PRIORIDADE\", \"PRI_ROTA\", \"U_PRIORI\", \"DocDueDate\", \"DocEntry\"");
                     }
                     else
                     {
                         QryF2.DoQuery("SELECT top 1 \"DocEntry\" FROM V_PROXPEDSEP v " +
                             " WHERE \"U_SEPARA\" = '" + usuario + "' and \"WhsCode\" = '" + Deposito + "' " +
-                            $" and v.\"DocEntry\" in (select r1.\"DocEntry\" from {_schema}.RDR1 r1 where r1.\"PickStatus\" = 'N' " +
+                            " and v.\"DocEntry\" in (select r1.\"DocEntry\" from RDR1 r1 where r1.\"PickStatus\" = 'N' " +
                             " and \"WhsCode\" = '" + Deposito + "' and \"LineStatus\" <> 'C' and r1.\"DocEntry\" = v.\"DocEntry\") " +
                             " order by \"U_PRIORIDADE\", \"PRI_ROTA\", \"U_PRIORI\", \"DocDueDate\", \"DocEntry\"");
                     }
@@ -183,7 +181,7 @@ namespace TI_Picking.API.Services
                         " (SELECT count(distinct \"ItemCode\") FROM rdr1 p2 WHERE p2.\"PickIdNo\" = p.\"AbsEntry\" and p2.\"ItemCode\" not in (Select \"ItemCode\" from LA_PKL x where x.\"AbsEntry\" = p.\"AbsEntry\" Group by x.\"ItemCode\" ) ) AS QT," +
                         " o2.\"U_PistaN\", o.\"ItemCode\",o.\"SuppCatNum\", o.\"PurFactor1\", coalesce((select max(\"U_CodeBarsAlt\") from \"@S_CDAUT\" c where o.\"CodeBars\" = c.\"U_CodeBars\"),'') as U_CodeBarsAlt, coalesce((select max(\"U_Fator\") from \"@S_CDAUT\" c where o.\"CodeBars\" = c.\"U_CodeBars\"),'0') as U_Fator, " +
                         " o.\"ItemName\", o.\"CodeBars\" , o.\"U_CDBARRACAIXA\",  " + localDeposito + " AS Local, " +
-                        " coalesce((select \"U_SKILL_NFSEEMAIL\" from OCRD c2 where c2.\"CardCode\" = o2.\"CardCode\"),'') as OBS " +
+                        " coalesce((SELECT \"Obs\" FROM \"V_Separacao_Itens_Novo\" s WHERE \"AbsEntry\" = "+ped.absEntry+" and s.\"ItemCode\" = o.\"ItemCode\"),'') as OBS " +
                         " FROM PKL1 p " +
                         " INNER JOIN RDR1 r ON p.\"OrderEntry\" = r.\"DocEntry\"  AND r.\"LineNum\" = p.\"OrderLine\"  " +
                         " INNER JOIN ORDR o2 ON r.\"DocEntry\" = o2.\"DocEntry\"  " +
@@ -206,9 +204,10 @@ namespace TI_Picking.API.Services
                   " when r.\"WhsCode\" = '10' then o.\"U_BLOCO_PIC\" || ' / ' || o.\"U_SEQUENCIA_PIC\" " +
                   " when r.\"WhsCode\" = '06' then o.\"U_BLOCO_PIC\" || ' / ' || o.\"U_SEQUENCIA_PIC\" " +
                   " when r.\"WhsCode\" = '12' then o.\"U_BLOCO_PIC\" || ' / ' || o.\"U_SEQUENCIA_PIC\" " +
+                  " when r.\"WhsCode\" = '15' then o.\"U_BLOCO_PIC\" || ' / ' || o.\"U_SEQUENCIA_PIC\" " +
                   " when r.\"WhsCode\" = '09' then o.\"U_PickCa\" " +
                   " else o.\"U_PickRoda\" end Local, " +
-                  " coalesce((select \"U_SKILL_NFSEEMAIL\" from OCRD c2 where c2.\"CardCode\" = o2.\"CardCode\"),'') as OBS " +
+                  " coalesce((SELECT \"Obs\" FROM \"V_Separacao_Itens_Novo\" s WHERE \"AbsEntry\" = "+ped.absEntry+" and s.\"ItemCode\" = o.\"ItemCode\"),'') as OBS " +
                   " FROM PKL1 p " +
                   " INNER JOIN RDR1 r ON p.\"OrderEntry\" = r.\"DocEntry\"  AND r.\"LineNum\" = p.\"OrderLine\"  " +
                   " INNER JOIN ORDR o2 ON r.\"DocEntry\" = o2.\"DocEntry\"  " +
@@ -352,14 +351,15 @@ namespace TI_Picking.API.Services
                 QryF.DoQuery($"select count(*) Linhas from LA_PKL where \"AbsEntry\" = {request.AbsEntry} and \"Qtd\" = -1");
                 int linhasCanceladas = (int)QryF.Fields.Item("Linhas").Value;
 
-                if (linhasRDR1 > 0 && linhasRDR1 == linhasCanceladas)
-                {
-                    return new BasicResponse { Success = false, Message = "Para finalizar esse pedido favor consultar a sala da Logistica" };
-                }
+
+
+                QryF.DoQuery($"select \"U_VolDif\" from ordr where \"DocEntry\" = {request.DocEntry} ");
+                string Permitir = (string)QryF.Fields.Item("U_VolDif").Value;
+
 
                 // 2. Calcular quantidade de caixas esperadas
 
-                string queryQt = $"SELECT sum(qtdcxINT) qtdcxINT, sum(qtdcx - x.QTDCXINT) qtdfrac from (SELECT m.\"ItemCode\", r.\"Quantity\" / m.\"PurFactor1\"  qtdcx, FLOOR(r.\"Quantity\" / m.\"PurFactor1\") qtdcxINTD FROM RDR1 r inner join oitm m on r.\"ItemCode\" = m.\"ItemCode\" WHERE r.\"PickIdNo\" = {request.AbsEntry} ";
+                string queryQt = $"SELECT sum(qtdcxINT) qtdcxINT, sum(qtdcx - x.QTDCXINT) qtdfrac from (SELECT m.\"ItemCode\", r.\"Quantity\" / m.\"PurFactor1\"  qtdcx, FLOOR(r.\"Quantity\" / m.\"PurFactor1\") qtdcxINT FROM RDR1 r inner join oitm m on r.\"ItemCode\" = m.\"ItemCode\" WHERE r.\"PickIdNo\" = {request.AbsEntry} ";
                     
                     
                     
@@ -371,29 +371,68 @@ namespace TI_Picking.API.Services
                     queryQt += $" AND r.\"WhsCode\" = '{request.Deposito}'";
                 }
 
-               queryQt +=  $"and r.\"ItemCode\" not in (select x.\"ItemCode\" from LA_PKL x where x.\"AbsEntry\" = {request.AbsEntry} and x.\"Qtd\" < 0 ) GROUP BY m.\"PurFactor1\" , m.\"ItemCode\")x";
+               queryQt +=  $"and r.\"ItemCode\" not in (select x.\"ItemCode\" from LA_PKL x where x.\"AbsEntry\" = {request.AbsEntry} and x.\"Qtd\" < 0 ) and  r.\"ItemCode\" not in ('70100','70101','70102','70106','70107','70103','70104','70105','70108','70109','70140') )x";
 
                 QryF.DoQuery(queryQt);
                 double qtcaixa = 0;
                 double qtcaixaFechada = 0;
+
+
+
                 // Prevenção caso a query retorne null na soma
                 qtcaixa = Convert.ToDouble(QryF.Fields.Item("qtdfrac").Value);
-                qtcaixaFechada = Convert.ToDouble(QryF.Fields.Item("qtdfrac").Value);
-                // 3. Regras de negócio de Caixas
-                if (qtcaixa > 0 && request.CaixaFracionada == 0)
+                qtcaixaFechada = Convert.ToDouble(QryF.Fields.Item("qtdcxINT").Value);
+
+
+                //Novo Calculo para Vassouras
+
+
+                string queryQtVassoura = $"SELECT coalescE(sum(qtdcxINT) * 2,0) qtdcxINT, coalescE(sum(qtdcx - x.QTDCXINT) * 2,0) qtdfrac from (SELECT m.\"ItemCode\", r.\"Quantity\" / m.\"PurFactor1\"  qtdcx, FLOOR(r.\"Quantity\" / m.\"PurFactor1\") qtdcxINT FROM RDR1 r inner join oitm m on r.\"ItemCode\" = m.\"ItemCode\" WHERE r.\"PickIdNo\" = {request.AbsEntry} ";
+
+
+
+
+
+
+                if (!string.IsNullOrEmpty(request.Deposito))
                 {
-                    return new BasicResponse { Success = false, Message = "Obrigatório ter pelo menos uma caixa Fracionada" };
-                }
-                if (qtcaixaFechada == 0 && request.CaixaFracionada != 0)
-                {
-                    return new BasicResponse { Success = false, Message = "Não deve ter caixa Fracionada" };
+                    queryQtVassoura += $" AND r.\"WhsCode\" = '{request.Deposito}'";
                 }
 
-                // 4. Divergência pede confirmação
-                if (qtcaixaFechada != request.CaixaFechada && !request.IgnoreWarnings)
+                queryQtVassoura += $"and r.\"ItemCode\" not in (select x.\"ItemCode\" from LA_PKL x where x.\"AbsEntry\" = {request.AbsEntry} and x.\"Qtd\" < 0 ) and  r.\"ItemCode\" in  ('70100','70101','70102','70106','70107','70103','70104','70105','70108','70109','70140') )x";
+
+                QryF.DoQuery(queryQtVassoura);
+
+                // Prevenção caso a query retorne null na soma
+                qtcaixa = qtcaixa + Convert.ToDouble(QryF.Fields.Item("qtdfrac").Value);
+                qtcaixaFechada = qtcaixaFechada + Convert.ToDouble(QryF.Fields.Item("qtdcxINT").Value);
+
+                if (Permitir.Equals("N"))
                 {
-                    return new BasicResponse { Success = false, Message = "CONFIRMATION_REQUIRED:Quantidade de Caixas Fechadas divergente da quantidade solicitada.\n\nDeseja Prosseguir?" };
+                    if (qtcaixa > 0 && request.CaixaFracionada == 0)
+                    {
+                        return new BasicResponse { Success = false, Message = "Obrigatório ter pelo menos uma caixa Fracionada" };
+                    }
+                    if (qtcaixa == 0 && request.CaixaFracionada != 0)
+                    {
+                        return new BasicResponse { Success = false, Message = "Não deve ter caixa Fracionada" };
+                    }
+                    if (Convert.ToInt32(qtcaixaFechada) != request.CaixaFechada && !request.IgnoreWarnings)
+                    {
+                        if (request.Deposito.Equals("03") || request.Deposito.Equals("10"))
+                        {
+                                return new BasicResponse { Success = false, Message = "Quantidade de Caixas Fechadas divergente da quantidade solicitada" };
+                        }
+                        else
+                        {
+                            return new BasicResponse { Success = false, Message = "CONFIRMATION_REQUIRED:Quantidade de Caixas Fechadas divergente da quantidade solicitada, deseja prosseguir ? " };
+                        }
+                    }
+                    // 4. Divergência pede confirmação
+
+
                 }
+                // 3. Regras de negócio de Caixas
 
                 // 5. Início da transação do SAP DI API
                 SAPbobsCOM.PickLists pick = (SAPbobsCOM.PickLists)company.GetBusinessObject(BoObjectTypes.oPickLists);
@@ -766,6 +805,18 @@ namespace TI_Picking.API.Services
             try
             {
                 QryF = (Recordset)company.GetBusinessObject(BoObjectTypes.BoRecordset);
+
+                // Verifica se U_VolDif da ORDR é diferente de S
+                QryF.DoQuery($"SELECT DISTINCT o.\"U_VolDif\" FROM ordr o INNER JOIN RDR1 r ON o.\"DocEntry\" = r.\"DocEntry\" WHERE r.\"PickIdNo\" = {absEntry}");
+                if (QryF.RecordCount > 0)
+                {
+                    string uVolDif = Convert.ToString(QryF.Fields.Item("U_VolDif").Value) ?? "";
+                    if (uVolDif.Equals("S", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return -1;
+                    }
+                }
+
                 // Utiliza a exata mesma query do Form1.cs do sistema antigo
                 QryF.DoQuery($"SELECT sum(QTD) QTD from (SELECT m.\"ItemCode\", FLOOR(sum(r.\"Quantity\") / m.\"PurFactor1\") as QTD FROM RDR1 r inner join oitm m on r.\"ItemCode\" = m.\"ItemCode\" WHERE r.\"PickIdNo\" = {absEntry} and r.\"ItemCode\" not in (select x.\"ItemCode\" from LA_PKL x where x.\"AbsEntry\" = {absEntry} and x.\"Qtd\" < 0 ) GROUP BY m.\"PurFactor1\" , m.\"ItemCode\")x");
                 
@@ -782,5 +833,68 @@ namespace TI_Picking.API.Services
                 if (QryF != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(QryF);
             }
         }
+
+        public DadosEncerramentoResponse ObterDadosEncerramento(string userSAP, string senhaSAP, int absEntry, int docEntry = 0)
+        {
+            Company company = _connectionManager.GetConnection(userSAP, senhaSAP);
+            Recordset QryF = null;
+
+            try
+            {
+                QryF = (Recordset)company.GetBusinessObject(BoObjectTypes.BoRecordset);
+
+                string whereClause = absEntry > 0 
+                    ? $"p.\"AbsEntry\" = {absEntry}" 
+                    : $"o.\"DocEntry\" = {docEntry}";
+
+                string query = $@"
+                    SELECT DISTINCT 
+                        o.""U_Num_Pedido"", 
+                        coalesce(o.""U_PistaN"", (SELECT max(""PistaN"") FROM LA_PKL WHERE ""AbsEntry"" = p.""AbsEntry""), '0') AS ""Pista"",
+                        (SELECT count(distinct ""ItemCode"") FROM LA_PKL WHERE ""AbsEntry"" = p.""AbsEntry"" AND ""Qtd"" >= 0) AS ""DeuCerto"",
+                        (SELECT count(distinct ""ItemCode"") FROM LA_PKL WHERE ""AbsEntry"" = p.""AbsEntry"" AND ""Qtd"" < 0) AS ""Cancelado""
+                    FROM PKL1 p
+                    INNER JOIN ORDR o ON o.""DocEntry"" = p.""OrderEntry""
+                    WHERE {whereClause}";
+
+                QryF.DoQuery(query);
+
+                if (!QryF.EoF)
+                {
+                    string numPedido = QryF.Fields.Item("U_Num_Pedido").Value?.ToString() ?? "";
+                    string pista = QryF.Fields.Item("Pista").Value?.ToString() ?? "0";
+                    int deuCerto = Convert.ToInt32(QryF.Fields.Item("DeuCerto").Value ?? 0);
+                    int cancelado = Convert.ToInt32(QryF.Fields.Item("Cancelado").Value ?? 0);
+
+                    return new DadosEncerramentoResponse
+                    {
+                        Sucesso = true,
+                        NumPedido = numPedido,
+                        Pista = pista,
+                        QtdSeparada = deuCerto,
+                        QtdCancelada = cancelado
+                    };
+                }
+
+                return new DadosEncerramentoResponse
+                {
+                    Sucesso = false,
+                    Mensagem = "Dados do pedido não encontrados."
+                };
+            }
+            catch (Exception ex)
+            {
+                return new DadosEncerramentoResponse
+                {
+                    Sucesso = false,
+                    Mensagem = $"Erro ao obter dados de encerramento: {ex.Message}"
+                };
+            }
+            finally
+            {
+                if (QryF != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(QryF);
+            }
+        }
     }
 }
+

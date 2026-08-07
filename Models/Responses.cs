@@ -20,4 +20,15 @@ namespace TI_Picking.API.Models
         public bool Success { get; set; }
         public string Message { get; set; }
     }
+
+    public class DadosEncerramentoResponse
+    {
+        public bool Sucesso { get; set; } = true;
+        public string Mensagem { get; set; }
+        public string NumPedido { get; set; }
+        public string Pista { get; set; }
+        public int QtdSeparada { get; set; }
+        public int QtdCancelada { get; set; }
+    }
 }
+

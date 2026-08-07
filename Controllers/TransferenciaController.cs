@@ -20,11 +20,11 @@ namespace TI_Picking.API.Controllers
         }
 
         [HttpGet("garante")]
-        public IActionResult GetGarante()
+        public IActionResult GetGarante([FromQuery] bool considerarRotasBloqueadas = true)
         {
             try
             {
-                var result = _transferenciaService.GetTransferenciaGarante();
+                var result = _transferenciaService.GetTransferenciaGarante(considerarRotasBloqueadas);
                 return Ok(result);
             }
             catch (Exception ex)
@@ -94,11 +94,11 @@ namespace TI_Picking.API.Controllers
         }
 
         [HttpGet("origem/{itemCode}")]
-        public IActionResult GetOrigem(string itemCode, [FromQuery] string tipoOperacao)
+        public IActionResult GetOrigem(string itemCode, [FromQuery] string tipoOperacao, [FromQuery] bool pedindoQuantidade = false)
         {
             try
             {
-                var result = _transferenciaService.GetDadosOrigem(itemCode, tipoOperacao);
+                var result = _transferenciaService.GetDadosOrigem(itemCode, tipoOperacao, pedindoQuantidade);
                 return Ok(result);
             }
             catch (Exception ex)
@@ -179,6 +179,35 @@ namespace TI_Picking.API.Controllers
                 _transferenciaService.ConfirmarTransferencia(userSap, senhaSap, request.UsuarioWindows, request.Transferencias, request.AtualizarVencimento);
 
                 return Ok(new { Success = true, Message = "Transferência criada com sucesso!" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Success = false, Message = ex.Message });
+            }
+        }
+
+        [HttpGet("atu-pick/{codigo}")]
+        public IActionResult GetAtuPickItem(string codigo)
+        {
+            try
+            {
+                var result = _transferenciaService.GetAtuPickItem(codigo);
+                if (result == null) return NotFound(new { Message = "Material não cadastrado" });
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        [HttpPost("atu-pick/atualizar")]
+        public IActionResult AtualizarAtuPick([FromBody] AtuPickUpdateRequest request)
+        {
+            try
+            {
+                _transferenciaService.AtualizarAtuPick(request);
+                return Ok(new { Success = true, Message = "Endereço Pick atualizado com sucesso!" });
             }
             catch (Exception ex)
             {

@@ -12,6 +12,7 @@ namespace TI_Picking.API.Models
         public string EST { get; set; }
         public string caixa { get; set; }
         public string CodeBars { get; set; }
+        public double QtCaixa { get; set; }
     }
 
     public class EstoqueCompleta
@@ -22,6 +23,7 @@ namespace TI_Picking.API.Models
         public string WhsCode { get; set; }
         public string caixa { get; set; }
         public string CodeBars { get; set; }
+        public double QtCaixa { get; set; }
     }
 
     public class EstoqueDistribui
@@ -43,6 +45,12 @@ namespace TI_Picking.API.Models
         public string ItemName { get; set; }
         public string SuppCatNum { get; set; }
         public string Picking { get; set; }
+        public string CodeBars { get; set; }
+        public string Caixa { get; set; }
+        public double QtCaixa { get; set; }
+        public string PickVe { get; set; }
+        public string PickCa { get; set; }
+        public string PickRoda { get; set; }
     }
 
 
@@ -60,6 +68,7 @@ namespace TI_Picking.API.Models
         public double QTD { get; set; }
         public string Validade { get; set; }
         public string codeBrs { get; set; }
+        public string Local { get; set; }
     }
 
     public class EstoqueDestino
@@ -83,5 +92,33 @@ namespace TI_Picking.API.Models
         public string UsuarioWindows { get; set; }
         public List<TransferenciaEstoque> Transferencias { get; set; }
         public bool AtualizarVencimento { get; set; }
+    }
+
+    public class AtuPickItemResponse
+    {
+        public string ItemCode { get; set; }
+        public string ItemName { get; set; }
+        public string Bloco { get; set; }
+        public string Sequencia { get; set; }
+        public string Capacidade { get; set; }
+        public double MinStock { get; set; }
+        public double MaxStock { get; set; }
+        public string PickVer { get; set; }
+        public string PickCar { get; set; }
+        public string PickRoda { get; set; }
+    }
+
+    public class AtuPickUpdateRequest
+    {
+        public string UsuarioWindows { get; set; }
+        public string ItemCode { get; set; }
+        public string Bloco { get; set; }
+        public string Sequencia { get; set; }
+        public string Capacidade { get; set; }
+        public string PickVer { get; set; }
+        public string PickCar { get; set; }
+        public string PickRoda { get; set; }
+        public double MinStock { get; set; }
+        public double MaxStock { get; set; }
     }
 }

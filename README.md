@@ -1,22 +1,31 @@
-# TI Picking & Stock Transfer API
+# SAP Business One - Picking, Stock Transfer & Inventory API
 
-Esta é uma Web API desenvolvida em **ASP.NET Core** para integração com o **SAP Business One (SBO)** rodando em banco de dados **SAP HANA**. 
+Esta é uma Web API desenvolvida em **ASP.NET Core (.NET 8)** para integração de alta performance com o ERP **SAP Business One (SBO)** rodando em banco de dados **SAP HANA**. 
 
-O objetivo do projeto é servir como o back-end para um aplicativo coletor móvel, permitindo a separação física de mercadorias (Picking / Separação de Pedidos) e a confirmação de movimentações internas (Transferência de Estoque) diretamente no ERP.
+O objetivo do projeto é servir como o back-end para um aplicativo coletor móvel / WMS, permitindo a separação física de mercadorias (Picking / Separação de Pedidos), contagem e controle de estoque (Inventário Rotativo/Geral), conferência de carregamento e efetivação de movimentações internas (Transferência de Estoque) diretamente no ERP.
 
 ---
 
 ## 🚀 Funcionalidades
 
-- **Mapeamento e Autenticação de Usuários**: Login integrado que mapeia o usuário do Windows às credenciais correspondentes do SAP Business One.
+- **Mapeamento e Autenticação de Usuários**: Login integrado que mapeia o usuário do Windows às credenciais correspondentes do SAP Business One (`@TBUSUARIOS`).
 - **Separação de Pedidos (Picking)**:
-  - Criação automática e direcionamento de listas de separação (*PickLists*) com base no depósito e zonas específicas.
-  - Registro de separação por item e controle de fracionamento de caixas.
-  - Tratamento de divergências e reabertura de itens cortados ou pendentes.
+  - Criação automática e direcionamento de listas de separação (*PickLists*) por depósito e zonas.
+  - Registro de separação por item, controle de fracionamento de caixas e posições no estoque.
+  - Tratamento de divergências e reabertura de itens pendentes.
 - **Transferência de Estoque**:
   - Consulta de necessidades de estoque por regras de negócio (Garante, Completa, Distribui).
-  - Consulta de dados de produto e validação em tempo real de posições de estoque (origem/destino).
+  - Validação em tempo real de posições e saldos (origem/destino).
   - Efetivação das transferências no SAP via DI API (`SAPbobsCOM.StockTransfer`).
+- **Gestão de Inventário**:
+  - Abertura e acompanhamento de sessões de inventário (Rotativo e Geral).
+  - Seleção e direcionamento de endereços por equipes (Equipe A, B, C).
+  - Validação de código de barras de produtos/caixas, conferência de quantidades e controle de validade.
+- **Conferência de Carregamento e Sobra**:
+  - Validação de expedição e carregamento por viagem/pista de transporte.
+  - Registro e tratamento de sobras de pedidos.
+- **Registro de Etiquetas de Pedido**:
+  - Leitura e vinculação de etiquetas com conferência de duplicidade.
 
 ---
 
@@ -43,13 +52,13 @@ Para executar o projeto, você deve configurar as credenciais do seu ambiente no
   },
   "AllowedHosts": "*",
   "ConnectionStrings": {
-    "HanaDbConnection": "DSN=NOME_DO_SEU_DSN;UID=USUARIO_HANA;PWD=SENHA_HANA;"
+    "HanaDbConnection": "DSN=YOUR_DSN;UID=YOUR_USER;PWD=YOUR_PASSWORD;"
   },
   "SapSettings": {
-    "Server": "IP_OU_HOST_DO_SAP_HANA:PORTA",
-    "DbUserName": "USUARIO_SYSTEM_HANA",
-    "DbPassword": "SENHA_DO_SYSTEM_HANA",
-    "CompanyDB": "NOME_DO_BANCO_SAP"
+    "Server": "YOUR_SERVER:30013",
+    "DbUserName": "SYSTEM",
+    "DbPassword": "YOUR_PASSWORD",
+    "CompanyDB": "YOUR_COMPANY_DB"
   }
 }
 ```
@@ -82,3 +91,4 @@ Para executar o projeto, você deve configurar as credenciais do seu ambiente no
    ```
    
 A API estará acessível por padrão em `http://localhost:5241`.
+

@@ -8,8 +8,24 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<TI_Picking.API.Services.SapConnectionManager>();
 builder.Services.AddScoped<TI_Picking.API.Services.SapService>();
 builder.Services.AddScoped<TI_Picking.API.Services.TransferenciaService>();
+builder.Services.AddScoped<TI_Picking.API.Services.CarregamentoService>();
+builder.Services.AddScoped<TI_Picking.API.Services.InventoryService>();
+builder.Services.AddScoped<TI_Picking.API.Services.EtiquetaPedidoService>();
+builder.Services.AddScoped<TI_Picking.API.Services.CarregamentoSobraService>();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 var app = builder.Build();
+
+app.UseCors("AllowAll");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
